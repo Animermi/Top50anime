@@ -202,6 +202,9 @@ const ranking = [
   { rank: 200, franchise: "NEW GAME!", points: 124, anilistId: 21455 }
 ];
 
+// ==================== VARIABLES ====================
+let fullListLoaded = false;
+
 // ==================== FUNCIONES ====================
 function showSection(section) {
   document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
@@ -209,6 +212,12 @@ function showSection(section) {
   
   document.getElementById(section).style.display = 'block';
   event.target.classList.add('active');
+
+  // Cargar la lista completa solo la primera vez que se hace clic
+  if (section === 'full' && !fullListLoaded) {
+    fullListLoaded = true;
+    renderList('full', ranking);
+  }
 }
 
 function sleep(ms) {
@@ -241,11 +250,14 @@ async function getAnimeData(anilistId) {
 
 async function renderList(containerId, list) {
   const container = document.getElementById(containerId);
-  container.innerHTML = '<p>Cargando...</p>';
-
-  let html = '';
+  container.innerHTML = ''; // Limpiar
 
   for (const item of list) {
+    const card = document.createElement('div');
+    card.className = 'anime-card';
+    card.innerHTML = `<p>Cargando ${item.franchise}...</p>`;
+    container.appendChild(card);
+
     try {
       const anime = await getAnimeData(item.anilistId);
       const title = anime.title.english || anime.title.romaji;
@@ -254,34 +266,29 @@ async function renderList(containerId, list) {
         ? anime.description.replace(/<[^>]*>/g, '').substring(0, 300) + '...' 
         : 'Sin descripción disponible.';
 
-      html += `
-        <div class="anime-card">
-          <img src="${anime.coverImage.large}" alt="${title}">
-          <div class="anime-info">
-            <h2>#${item.rank} ${item.franchise}</h2>
-            <div class="points">${item.points} puntos</div>
-            <div class="description">${description}</div>
-            <div class="links">
-              <a href="${anime.siteUrl}" target="_blank">AniList</a>
-              <a href="${malUrl}" target="_blank">MyAnimeList</a>
-            </div>
+      card.innerHTML = `
+        <img src="${anime.coverImage.large}" alt="${title}">
+        <div class="anime-info">
+          <h2>#${item.rank} ${item.franchise}</h2>
+          <div class="points">${item.points} puntos</div>
+          <div class="description">${description}</div>
+          <div class="links">
+            <a href="${anime.siteUrl}" target="_blank">AniList</a>
+            <a href="${malUrl}" target="_blank">MyAnimeList</a>
           </div>
         </div>
       `;
     } catch (e) {
-      html += `<div class="anime-card"><p>Error cargando ${item.franchise}</p></div>`;
+      card.innerHTML = `<p>Error cargando ${item.franchise}</p>`;
     }
 
-    // Pausa de 700ms entre cada petición para no superar el límite de Anilist
-    await sleep(700);
+    // Pausa más corta
+    await sleep(500);
   }
-
-  container.innerHTML = html;
 }
 
-// Cargar al inicio
+// Cargar solo el Top 50 al inicio
 window.onload = function() {
   const top50 = ranking.slice(0, 50).reverse(); // 50 → 1
   renderList('top50', top50);
-  renderList('full', ranking);
 };
