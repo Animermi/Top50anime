@@ -204,6 +204,7 @@ const ranking = [
 
 // ==================== VARIABLES ====================
 let fullListLoaded = false;
+const CACHE_KEY = 'animeRankingCache_v1';
 
 // ==================== FUNCIONES ====================
 function showSection(section) {
@@ -223,7 +224,29 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function getAnimeData(anilistId, retries = 3) {
+function getCache() {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    return cached ? JSON.parse(cached) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCache(cache) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch (e) {
+    console.warn('No se pudo guardar en caché', e);
+  }
+}
+
+async function getAnimeData(anilistId) {
+  const cache = getCache();
+  if (cache[anilistId]) {
+    return cache[anilistId];
+  }
+
   const query = `
     query ($id: Int) {
       Media(id: $id, type: ANIME) {
@@ -237,7 +260,7 @@ async function getAnimeData(anilistId, retries = 3) {
     }
   `;
 
-  for (let i = 0; i < retries; i++) {
+  for (let i = 0; i < 3; i++) {
     try {
       const response = await fetch('https://graphql.anilist.co', {
         method: 'POST',
@@ -246,21 +269,23 @@ async function getAnimeData(anilistId, retries = 3) {
       });
 
       if (response.status === 429) {
-        // Rate limited - wait longer and retry
-        await sleep(2000);
+        await sleep(2500);
         continue;
       }
 
       const data = await response.json();
       if (data.data && data.data.Media) {
-        return data.data.Media;
+        const media = data.data.Media;
+        cache[anilistId] = media;
+        saveCache(cache);
+        return media;
       }
     } catch (e) {
-      if (i === retries - 1) throw e;
-      await sleep(1000);
+      if (i === 2) throw e;
+      await sleep(1200);
     }
   }
-  throw new Error('Failed after retries');
+  throw new Error('Failed');
 }
 
 async function renderList(containerId, list) {
@@ -297,7 +322,11 @@ async function renderList(containerId, list) {
       card.innerHTML = `<p>Error cargando ${item.franchise}</p>`;
     }
 
-    await sleep(650); // Un poco más de margen
+    // Solo espera si no estaba en caché
+    const cache = getCache();
+    if (!cache[item.anilistId]) {
+      await sleep(700);
+    }
   }
 }
 
