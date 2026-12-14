@@ -213,7 +213,6 @@ function showSection(section) {
   document.getElementById(section).style.display = 'block';
   event.target.classList.add('active');
 
-  // Cargar la lista completa solo la primera vez que se hace clic
   if (section === 'full' && !fullListLoaded) {
     fullListLoaded = true;
     renderList('full', ranking);
@@ -224,7 +223,7 @@ function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function getAnimeData(anilistId) {
+async function getAnimeData(anilistId, retries = 3) {
   const query = `
     query ($id: Int) {
       Media(id: $id, type: ANIME) {
@@ -238,19 +237,35 @@ async function getAnimeData(anilistId) {
     }
   `;
 
-  const response = await fetch('https://graphql.anilist.co', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables: { id: anilistId } })
-  });
+  for (let i = 0; i < retries; i++) {
+    try {
+      const response = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables: { id: anilistId } })
+      });
 
-  const data = await response.json();
-  return data.data.Media;
+      if (response.status === 429) {
+        // Rate limited - wait longer and retry
+        await sleep(2000);
+        continue;
+      }
+
+      const data = await response.json();
+      if (data.data && data.data.Media) {
+        return data.data.Media;
+      }
+    } catch (e) {
+      if (i === retries - 1) throw e;
+      await sleep(1000);
+    }
+  }
+  throw new Error('Failed after retries');
 }
 
 async function renderList(containerId, list) {
   const container = document.getElementById(containerId);
-  container.innerHTML = ''; // Limpiar
+  container.innerHTML = '';
 
   for (const item of list) {
     const card = document.createElement('div');
@@ -282,13 +297,12 @@ async function renderList(containerId, list) {
       card.innerHTML = `<p>Error cargando ${item.franchise}</p>`;
     }
 
-    // Pausa más corta
-    await sleep(500);
+    await sleep(650); // Un poco más de margen
   }
 }
 
 // Cargar solo el Top 50 al inicio
 window.onload = function() {
-  const top50 = ranking.slice(0, 50).reverse(); // 50 → 1
+  const top50 = ranking.slice(0, 50).reverse();
   renderList('top50', top50);
 };
