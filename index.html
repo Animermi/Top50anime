@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Top Anime Ranking</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Top Anime Ranking</h1>
+    <p class="subtitle">Ranking basado en votos de la comunidad</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showSection('top50')">Top 50</button>
+      <button class="tab" onclick="showSection('full')">Lista Completa</button>
+    </div>
+
+    <div id="top50" class="section"></div>
+    <div id="full" class="section" style="display:none;"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
