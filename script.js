@@ -211,6 +211,10 @@ function showSection(section) {
   event.target.classList.add('active');
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 async function getAnimeData(anilistId) {
   const query = `
     query ($id: Int) {
@@ -267,6 +271,9 @@ async function renderList(containerId, list) {
     } catch (e) {
       html += `<div class="anime-card"><p>Error cargando ${item.franchise}</p></div>`;
     }
+
+    // Pausa de 700ms entre cada petición para no superar el límite de Anilist
+    await sleep(700);
   }
 
   container.innerHTML = html;
