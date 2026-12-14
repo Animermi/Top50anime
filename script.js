@@ -95,7 +95,7 @@ async function renderList(containerId, list) {
 
 // Cargar al inicio
 window.onload = function() {
-  const top50 = ranking.slice(0, 50);
+  const top50 = ranking.slice(0, 50).reverse(); // ← Esto invierte el orden (50 → 1)
   renderList('top50', top50);
   renderList('full', ranking);
 };
